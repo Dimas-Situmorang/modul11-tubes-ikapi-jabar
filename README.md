@@ -1,6 +1,6 @@
 # IKAPI Jawa Barat API — Modul 11 Tugas Akhir
 
-API Laravel 12 dan Sanctum untuk profil penerbit dan katalog buku. Relasi data: akun memiliki satu profil penerbit; penerbit memiliki banyak buku.
+API Laravel 13 dan Sanctum untuk profil penerbit dan katalog buku. Relasi data: akun memiliki satu profil penerbit; penerbit memiliki banyak buku.
 
 ## Menjalankan
 

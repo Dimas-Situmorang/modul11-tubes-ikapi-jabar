@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "IKAPI Modul 11",
+    "name": "IKAPI Modul 11 - Newman verified",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Koleksi pengujian API untuk praktikum dan tugas akhir. Unggah cover lewat form-data pada request create/update."
+    "description": "Collection IKAPI untuk auth token, CRUD penerbit dan buku, upload sampul serta respons 401/403/404/409/422. Sampel upload berada di postman/sample-cover.png."
   },
   "variable": [
     {
@@ -12,36 +12,39 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "other_token",
+      "value": ""
+    },
+    {
+      "key": "other_email",
+      "value": ""
+    },
+    {
+      "key": "publisher_id",
+      "value": ""
+    },
+    {
+      "key": "book_id",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "Autentikasi",
       "item": [
         {
-          "name": "Register",
+          "name": "Protected endpoint without token returns 401",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/auth/register",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\": \"Dimas Demo\", \"email\": \"dimas.demo@example.test\", \"password\": \"praktikum123\", \"password_confirmation\": \"praktikum123\", \"device_name\": \"Postman\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "url": "{{base_url}}/auth/me"
           },
           "event": [
             {
@@ -49,14 +52,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if ([200, 201].includes(pm.response.code)) { pm.environment.set('token', pm.response.json().data.token); }"
+                  "pm.test(\"Protected endpoint without token returns 401: 401\", function () { pm.expect(pm.response.code).to.eql(401); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login",
+          "name": "Login demo IKAPI",
           "request": {
             "method": "POST",
             "header": [
@@ -72,7 +75,7 @@
             "url": "{{base_url}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"demo@ikapijabar.test\", \"password\": \"praktikum123\", \"device_name\": \"Postman\"}",
+              "raw": "{\"email\": \"demo@ikapijabar.test\", \"password\": \"praktikum123\", \"device_name\": \"Newman\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -86,62 +89,101 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if ([200, 201].includes(pm.response.code)) { pm.environment.set('token', pm.response.json().data.token); }"
+                  "pm.test(\"Login demo IKAPI: 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Me",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/auth/me",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Logout",
+          "name": "Register second publisher account",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/auth/logout",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
+            "url": "{{base_url}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Publisher Audit\", \"email\": \"{{other_email}}\", \"password\": \"praktikum123\", \"password_confirmation\": \"praktikum123\", \"device_name\": \"Newman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-              ]
+              }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"other_email\", \"audit.\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.test\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register second publisher account: 201\", function () { pm.expect(pm.response.code).to.eql(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login second publisher",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{other_email}}\", \"password\": \"praktikum123\", \"device_name\": \"Newman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login second publisher: 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.collectionVariables.set(\"other_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Data",
+      "name": "Penerbit dan Buku",
       "item": [
         {
           "name": "List publishers",
@@ -154,10 +196,494 @@
               }
             ],
             "url": "{{base_url}}/publishers"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List publishers: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Create publisher",
+          "name": "List books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List books: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create publisher profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/publishers",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nama\": \"Penerbit Audit\", \"kota\": \"Bandung\", \"deskripsi\": \"Penerbit uji Newman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create publisher profile: 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "pm.collectionVariables.set(\"publisher_id\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update publisher profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/publishers/{{publisher_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nama\": \"Penerbit Audit Revisi\", \"kota\": \"Bandung\", \"deskripsi\": \"Profil diperbarui\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update publisher profile: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create IKAPI book with cover upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Buku Audit IKAPI",
+                  "type": "text"
+                },
+                {
+                  "key": "author_name",
+                  "value": "Dimas",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Uji Newman",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "65000",
+                  "type": "text"
+                },
+                {
+                  "key": "stock",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/sample-cover.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create IKAPI book with cover upload: 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "pm.collectionVariables.set(\"book_id\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update IKAPI book using method override",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PATCH",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Buku Audit IKAPI Revisi",
+                  "type": "text"
+                },
+                {
+                  "key": "author_name",
+                  "value": "Dimas",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Uji Newman",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "67000",
+                  "type": "text"
+                },
+                {
+                  "key": "stock",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/sample-cover.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update IKAPI book using method override: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open uploaded IKAPI cover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}/cover"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Open uploaded IKAPI cover: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid IKAPI book is rejected with 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid IKAPI book is rejected with 422: 422\", function () { pm.expect(pm.response.code).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown IKAPI book returns 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown IKAPI book returns 404: 404\", function () { pm.expect(pm.response.code).to.eql(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other publisher cannot update this book: 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Tidak berhak\", \"author_name\": \"Audit\", \"price\": 65000, \"stock\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Other publisher cannot update this book: 403: 403\", function () { pm.expect(pm.response.code).to.eql(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete IKAPI test book",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete IKAPI test book: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete publisher profile",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/publishers/{{publisher_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete publisher profile: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second publisher for existing account returns 409",
           "request": {
             "method": "POST",
             "header": [
@@ -183,89 +709,28 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"nama\": \"Penerbit Uji\", \"kota\": \"Bandung\", \"deskripsi\": \"Penerbit demo\"}",
+              "raw": "{\"nama\": \"Penerbit Duplikat\", \"kota\": \"Bandung\", \"deskripsi\": \"\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
-        },
-        {
-          "name": "Update publisher",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/publishers/1",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nama\": \"Penerbit Uji Revisi\", \"kota\": \"Bandung\", \"deskripsi\": \"Profil diperbarui\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create second publisher for existing account returns 409: 409\", function () { pm.expect(pm.response.code).to.eql(409); });"
+                ]
               }
             }
-          }
+          ]
         },
         {
-          "name": "Delete publisher",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/publishers/1",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "List books",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/books"
-          }
-        },
-        {
-          "name": "Create book with cover",
+          "name": "Logout demo IKAPI",
           "request": {
             "method": "POST",
             "header": [
@@ -274,143 +739,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/books",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "title",
-                  "value": "Buku Uji",
-                  "type": "text"
-                },
-                {
-                  "key": "author_name",
-                  "value": "Dimas Demo",
-                  "type": "text"
-                },
-                {
-                  "key": "description",
-                  "value": "Deskripsi buku",
-                  "type": "text"
-                },
-                {
-                  "key": "price",
-                  "value": "50000",
-                  "type": "text"
-                },
-                {
-                  "key": "stock",
-                  "value": "3",
-                  "type": "text"
-                },
-                {
-                  "key": "cover",
-                  "value": "",
-                  "type": "file",
-                  "src": ""
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Update book via method override",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/books/1",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "_method",
-                  "value": "PATCH",
-                  "type": "text"
-                },
-                {
-                  "key": "title",
-                  "value": "Buku Uji Revisi",
-                  "type": "text"
-                },
-                {
-                  "key": "author_name",
-                  "value": "Dimas Demo",
-                  "type": "text"
-                },
-                {
-                  "key": "description",
-                  "value": "Revisi",
-                  "type": "text"
-                },
-                {
-                  "key": "price",
-                  "value": "55000",
-                  "type": "text"
-                },
-                {
-                  "key": "stock",
-                  "value": "2",
-                  "type": "text"
-                },
-                {
-                  "key": "cover",
-                  "value": "",
-                  "type": "file",
-                  "src": ""
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Open book cover",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/books/1/cover"
-          }
-        },
-        {
-          "name": "Delete book",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/books/1",
+            "url": "{{base_url}}/auth/logout",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -421,7 +750,18 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout demo IKAPI: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
